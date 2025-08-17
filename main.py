@@ -1,9 +1,12 @@
 import torch
+import json
+from model import device
 from adobase import ADOFAILevel
-from convert_data import level_to_kps
+from convert_data import level_to_bpm
 
-model = torch.load('./model.pt', weights_only=False)
+model = torch.load('./lmodel_v3.pt', weights_only=False)
 model = model.eval()
+vocab = json.load(open('difficulty_index_.json', 'r', encoding='utf-8'))
 
 while True:
     try:
@@ -14,23 +17,23 @@ while True:
         continue
     break
 
-level_input_data = torch.tensor([level_to_kps(level)], dtype=torch.float32, device='cuda')
+level_input_data = level_to_bpm(level)
 
-rating_index = round(float(model(level_input_data)[0]))
-pgu_rating_index = (rating_index - 1) // 20
-rating_index = rating_index - pgu_rating_index * 20
-if pgu_rating_index == 0:
-    pgu_rating = 'P'
-elif pgu_rating_index == 1:
-    pgu_rating = 'G'
-elif pgu_rating_index == 2:
-    pgu_rating = 'U'
-else:
-    pgu_rating = '?'
+out = model(torch.tensor([level_input_data], dtype=torch.float32, device=device))[0]
+out_max = torch.max(out)
 
-if pgu_rating == '?':
-    print(f'本喵觉得你这谱子太逆天了不做评价（评级为\"?\"）')
+for i in range(len(out)):
+    if out[i] == out_max:
+        index = str(i)
+        break
+    else:
+        index = None
+
+if index is None:
+    difficulty = "?"
 else:
-    print(f'本喵觉得这谱子应该是{pgu_rating}{rating_index}喵')
+    difficulty = vocab[index]
+
+print(f'本喵觉得这谱子应该是{difficulty}喵')
 
 input('按任意键退出')

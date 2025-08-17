@@ -7,7 +7,7 @@
 
 from adobase import ADOFAILevel
 
-def level_to_kps(level: ADOFAILevel):
+def level_to_bpm(level: ADOFAILevel):
     result = []
     floors = level.data.get('angleData')
     if floors is None:
@@ -59,10 +59,10 @@ def level_to_kps(level: ADOFAILevel):
         if index != len(floors) - 1:
             if floors[index + 1] == 999:
                 true_angle_ = true_angle
-        result.append([true_bpm])
+        try:
+            result.append(1 / (1 / true_bpm * true_angle / 180))
+        except ZeroDivisionError:
+            result.append(bpm * 8)
 
 
     return result
-
-if __name__ == '__main__':
-    print(level_to_kps(ADOFAILevel.load("C:/Program Files (x86)/Steam/steamapps/common/A Dance of Fire and Ice/CustomSongs/level.adofai")))
